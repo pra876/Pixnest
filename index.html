@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>PixNest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;font-family:Arial;background:#f2f2f2}
+header{background:#fff;padding:10px 15px;position:sticky;top:0;
+display:flex;justify-content:space-between;align-items:center;
+box-shadow:0 2px 5px rgba(0,0,0,.1);z-index:10}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:50%;
+background:linear-gradient(135deg,#ff4d6d,#7b2ff7);
+display:flex;align-items:center;justify-content:center;
+color:#fff;font-weight:bold;font-size:20px}
+.gallery{column-count:4;column-gap:15px;padding:15px}
+@media(max-width:900px){.gallery{column-count:2}}
+.card{background:#fff;margin-bottom:15px;border-radius:12px;
+overflow:hidden;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.1)}
+.card img,.card video{width:100%;display:block}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+background:rgba(0,0,0,.85);justify-content:center;align-items:center;z-index:100}
+.modal-box{background:#fff;padding:15px;border-radius:15px;
+max-width:90%;text-align:center}
+.modal-box img,.modal-box video{width:100%;max-height:70vh;object-fit:contain}
+.download-btn{margin-top:10px;background:#000;color:#fff;border:none;
+padding:8px 18px;border-radius:25px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">P</div>
+    <h2>PixNest</h2>
+  </div>
+</header>
+
+<div class="gallery" id="gallery"></div>
+
+<div class="modal" id="modal" onclick="closeModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div id="preview"></div>
+    <button class="download-btn" onclick="downloadFile()">Download</button>
+  </div>
+</div>
+
+<script>
+const gallery = document.getElementById("gallery");
+const modal = document.getElementById("modal");
+const preview = document.getElementById("preview");
+
+let currentSrc = "";
+let currentType = "image";
+
+let items = [];
+
+/* 2000 items auto generate */
+for(let i=1;i<=2000;i++){
+  if(i % 15 === 0){
+    // every 15th item = video
+    items.push({
+      type:"video",
+      src:"https://samplelib.com/lib/preview/mp4/sample-5s.mp4"
+    });
+  }else{
+    // random images
+    items.push({
+      type:"image",
+      src:`https://picsum.photos/500/`+(400+(i%200))+`?random=`+i
+    });
+  }
+}
+
+let page=0, perLoad=20;
+
+function loadMore(){
+  const next = items.slice(page*perLoad,(page+1)*perLoad);
+  next.forEach(item=>{
+    const div=document.createElement("div");
+    div.className="card";
+
+    if(item.type==="image"){
+      div.innerHTML=`<img src="${item.src}">`;
+    }else{
+      div.innerHTML=`<video src="${item.src}" muted></video>`;
+    }
+
+    div.onclick=()=>openPreview(item);
+    gallery.appendChild(div);
+  });
+  page++;
+}
+
+function openPreview(item){
+  currentSrc=item.src;
+  currentType=item.type;
+  preview.innerHTML="";
+
+  if(item.type==="image"){
+    preview.innerHTML=`<img src="${item.src}">`;
+  }else{
+    preview.innerHTML=`<video src="${item.src}" controls autoplay></video>`;
+  }
+  modal.style.display="flex";
+}
+
+function closeModal(){
+  modal.style.display="none";
+  preview.innerHTML="";
+}
+
+/* download image or video */
+function downloadFile(){
+  fetch(currentSrc)
+  .then(r=>r.blob())
+  .then(blob=>{
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;
+    a.download = currentType==="image"?"pixnest.jpg":"pixnest.mp4";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  })
+  .catch(()=>alert("Download blocked by source server"));
+}
+
+/* infinite scroll */
+window.addEventListener("scroll",()=>{
+  if(window.innerHeight+window.scrollY>=document.body.offsetHeight-100){
+    loadMore();
+  }
+});
+
+loadMore();
+</script>
+</body>
+</html>
